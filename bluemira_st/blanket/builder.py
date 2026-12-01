@@ -72,6 +72,18 @@ class BBBuilder(Builder):
             closed=False,
             label="Blanket inner surface wire",
         )
+        blanket_inner_end = blanket_inner_surface_wire.end_point()[2]
+        blanket_inner_start = blanket_inner_surface_wire.start_point()[2]
+        if blanket_inner_end > blanket_inner_start:
+            blanket_inner_surface.reverse()
+            blanket_inner_surface_wire = interpolate_bspline(
+                Coordinates({
+                    "x": blanket_inner_surface.x,
+                    "z": blanket_inner_surface.z,
+                }),
+                closed=False,
+                label="Blanket inner surface wire",
+            )
         # copy blanket inner surface wire and split in the same way as inner surface wire
         blanket_outer_surface_wire = interpolate_bspline(
             Coordinates({
