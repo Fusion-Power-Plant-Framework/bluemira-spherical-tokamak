@@ -91,6 +91,11 @@ class ISBuilder(Builder):
         })
 
         shield_wire_outer = make_polygon(shield_wire_coords, label="Shield wire outer")
+        if shield_wire_outer.end_point()[2] < shield_wire_outer.start_point()[2]:
+            shield_wire_outer = make_polygon([
+                shield_wire_outer.end_point(),
+                shield_wire_outer.start_point(),
+            ])
         shield_wire_outer.translate((
             (-x_point_coords[0][0] + radial_shield_position),
             0,
