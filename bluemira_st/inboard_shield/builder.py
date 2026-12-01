@@ -101,15 +101,19 @@ class ISBuilder(Builder):
             0,
             0,
         ))
-        shield_wire_inner = shield_wire_outer.deepcopy()
+        # make reversed copy of inner shield wire
+        shield_wire_inner = make_polygon(
+            [shield_wire_outer.end_point(), shield_wire_outer.start_point()],
+            label="Shield wire inner",
+        )
         shield_wire_inner.translate((-self.params.tk_sh_in.value, 0, 0))
 
         shield_top_cap_wire = make_polygon(
-            [(shield_wire_outer.start_point(), shield_wire_inner.start_point())],
+            [(shield_wire_outer.end_point(), shield_wire_inner.start_point())],
             label="Shield top cap wire",
         )
         shield_bottom_cap_wire = make_polygon(
-            [(shield_wire_outer.end_point(), shield_wire_inner.end_point())],
+            [(shield_wire_inner.end_point(), shield_wire_outer.start_point())],
             label="Shield bottom cap wire",
         )
         shield_loop = BluemiraWire(
