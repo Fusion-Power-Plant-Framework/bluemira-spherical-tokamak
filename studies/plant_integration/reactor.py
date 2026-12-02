@@ -14,7 +14,7 @@ from bluemira.builders.plasma import Plasma
 from bluemira.geometry.tools import interpolate_bspline
 from bluemira.materials.cache import establish_material_cache
 
-from bluemira_st.blanket.manager import BB
+from bluemira_st.blanket.manager import BreedingBlanket
 from bluemira_st.build_routines import (
     build_bb,
     build_is,
@@ -23,6 +23,18 @@ from bluemira_st.build_routines import (
     build_reference_equilibrium,
     build_tf_coils,
 )
+from bluemira_st.heat_loads.charged_particle_calculation import (
+    charged_particle_calculation,
+    export_charged_particle_to_csv,
+    fw_shape,
+)
+from bluemira_st.heat_loads.charged_particle_params import CHARGED_PARTICLE_PARAMS
+from bluemira_st.heat_loads.radiation_calculation import (
+    export_radiation_loads_to_csv,
+    radiation_profile_calculation,
+)
+from bluemira_st.heat_loads.radiation_config import RADIATION_CONFIG
+from bluemira_st.heat_loads.radiation_params import RADIATION_PARAMS
 from bluemira_st.inboard_shield.manager import IS
 from bluemira_st.params import BluemiraSTParams
 from bluemira_st.pf_coil.manager import PFCoil
@@ -35,7 +47,7 @@ class MyReactor(Reactor):
 
     plasma: Plasma
     tf_coil: TFCoil
-    blanket: BB
+    blanket: BreedingBlanket
     inboard_shield: IS
     # Models
     # equilibria: EquilibriumManager
@@ -93,8 +105,26 @@ def main(build_config: str | Path | dict) -> MyReactor:
         mat_name="EUROFER_MAT",
         ref_fbe=ref_fbe,
     )
+    # magnetostatics calculation and export
     reactor.blanket.create_field_map(
         ref_fbe, reactor.tf_coil, filename="exported_field_map.csv"
+    )
+    # heat loads calculation and export
+    fw_shape_coords = fw_shape(reactor.blanket, reactor.inboard_shield)
+    particle_flux_result = charged_particle_calculation(
+        eq=ref_fbe, fw_shape_coords=fw_shape_coords, params=CHARGED_PARTICLE_PARAMS
+    )
+    export_charged_particle_to_csv(
+        *particle_flux_result, filename="charged_particle_results.csv"
+    )
+    radiation_result = radiation_profile_calculation(
+        eq=ref_fbe,
+        fw_shape_coords=fw_shape_coords,
+        params=RADIATION_PARAMS,
+        config=RADIATION_CONFIG,
+    )
+    export_radiation_loads_to_csv(
+        radiation_result, filename="radiation_load_results.csv"
     )
     reactor.save_cad(
         "xyz",
